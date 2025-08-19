@@ -1,3 +1,4 @@
+import logging
 from typing import List, Optional, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc, func, or_
@@ -7,6 +8,9 @@ from app.models.user import User
 from app.schemas.file import FileFilter, FileList, FileStats
 from app.utils.validators import validate_upload_file, generate_unique_filename
 from app.services.storage_service import storage_service
+
+# Configure logger
+logger = logging.getLogger(__name__)
 
 
 class FileService:
@@ -218,29 +222,44 @@ class FileService:
         )
 
     @staticmethod
-    def get_file_content_for_preview(db: Session, file_id: int, user_id: int) -> Optional[str]:
+    async def get_file_content_for_preview(db: Session, file_id: int, user_id: int) -> Optional[str]:
         """
         Get file content for preview (only for text files)
         """
+        logger.info(f"Attempting to get file content for preview: file_id={file_id}, user_id={user_id}")
+        
         file_record = FileService.get_file_by_id(db, file_id, user_id)
         
-        if not file_record or not file_record.is_text:
+        if not file_record:
+            logger.warning(f"File not found for preview: file_id={file_id}, user_id={user_id}")
+            return None
+            
+        if not file_record.is_text:
+            logger.info(f"File is not a text file, skipping preview: file_id={file_id}, file_type={file_record.file_type}")
             return None
         
         try:
-            import asyncio
-            file_content = asyncio.run(storage_service.download_file(file_record.file_path))
+            logger.info(f"Downloading file content for preview: file_id={file_id}, file_path={file_record.file_path}")
+            file_content = await storage_service.download_file(file_record.file_path)
+            logger.info(f"Successfully downloaded file content: file_id={file_id}, content_size={len(file_content)} bytes")
             
             # Try to decode as text
             try:
-                return file_content.decode('utf-8')
-            except UnicodeDecodeError:
+                decoded_content = file_content.decode('utf-8')
+                logger.info(f"Successfully decoded file content as UTF-8: file_id={file_id}")
+                return decoded_content
+            except UnicodeDecodeError as e:
+                logger.warning(f"Failed to decode as UTF-8, trying latin-1: file_id={file_id}, error={str(e)}")
                 try:
-                    return file_content.decode('latin-1')
-                except UnicodeDecodeError:
+                    decoded_content = file_content.decode('latin-1')
+                    logger.info(f"Successfully decoded file content as latin-1: file_id={file_id}")
+                    return decoded_content
+                except UnicodeDecodeError as e2:
+                    logger.error(f"Failed to decode file content as text: file_id={file_id}, error={str(e2)}")
                     return None
                     
-        except Exception:
+        except Exception as e:
+            logger.error(f"Failed to get file content for preview: file_id={file_id}, error={str(e)}", exc_info=True)
             return None
 
     @staticmethod

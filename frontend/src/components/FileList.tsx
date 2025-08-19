@@ -22,15 +22,16 @@ interface FileListProps {
 }
 
 const FileList: React.FC<FileListProps> = ({ onFilePreview }) => {
-  const { 
-    files, 
-    isLoading, 
-    downloadFile, 
-    deleteFile, 
-    viewMode, 
+  const {
+    files,
+    isLoading,
+    downloadFile,
+    deleteFile,
+    viewMode,
     setViewMode,
     filters,
     setFilters,
+    loadFiles,
     pagination
   } = useFiles();
 
@@ -39,17 +40,23 @@ const FileList: React.FC<FileListProps> = ({ onFilePreview }) => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setFilters({ ...filters, search: searchQuery, page: 1 });
+    const newFilters = { ...filters, search: searchQuery, page: 1 };
+    setFilters(newFilters);
+    loadFiles(newFilters);
   };
 
   const handleFileTypeFilter = (fileType: string) => {
     setSelectedFileType(fileType);
-    setFilters({ ...filters, file_type: fileType || undefined, page: 1 });
+    const newFilters = { ...filters, file_type: fileType || undefined, page: 1 };
+    setFilters(newFilters);
+    loadFiles(newFilters);
   };
 
   const handleSort = (sortBy: string) => {
-    const newOrder = filters.sort_by === sortBy && filters.sort_order === 'desc' ? 'asc' : 'desc';
-    setFilters({ ...filters, sort_by: sortBy as any, sort_order: newOrder, page: 1 });
+    const newOrder: 'asc' | 'desc' = filters.sort_by === sortBy && filters.sort_order === 'desc' ? 'asc' : 'desc';
+    const newFilters = { ...filters, sort_by: sortBy as any, sort_order: newOrder, page: 1 };
+    setFilters(newFilters);
+    loadFiles(newFilters);
   };
 
   const handlePageChange = (page: number) => {

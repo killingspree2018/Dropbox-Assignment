@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useFiles } from '../contexts/FileContext';
 import { useAuth } from '../contexts/AuthContext';
 import { FileItem } from '../types';
@@ -7,6 +8,7 @@ import FileList from '../components/FileList';
 import { BarChart3, HardDrive, Upload, Files } from 'lucide-react';
 
 const Home: React.FC = () => {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { loadFiles, loadFileStats, fileStats, setCurrentFile } = useFiles();
 
@@ -23,10 +25,8 @@ const Home: React.FC = () => {
   };
 
   const handleFilePreview = (file: FileItem) => {
-    setCurrentFile(file);
-    // Navigate to preview page or open modal
-    // For now, we'll just log it
-    console.log('Preview file:', file);
+    // Navigate to preview page
+    navigate(`/file/${file.id}`);
   };
 
   const formatFileSize = (bytes: number) => {

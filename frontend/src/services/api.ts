@@ -147,7 +147,9 @@ class ApiService {
   }
 
   async previewFile(fileId: number): Promise<any> {
-    const response = await this.api.get(`/files/${fileId}/preview`);
+    const response = await this.api.get(`/files/${fileId}/preview`, {
+      responseType: 'blob'
+    });
     return response.data;
   }
 

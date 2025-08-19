@@ -20,6 +20,7 @@ const FilePreview: React.FC = () => {
   
   const [file, setFile] = useState<FileItem | null>(null);
   const [previewContent, setPreviewContent] = useState<any>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +29,7 @@ const FilePreview: React.FC = () => {
       navigate('/');
       return;
     }
-
+    
     // Find file in current files list or fetch it
     const foundFile = files.find(f => f.id === parseInt(fileId));
     if (foundFile) {
@@ -39,17 +40,35 @@ const FilePreview: React.FC = () => {
       setIsLoading(false);
     }
   }, [fileId, files]);
+  
+  // Cleanup function to revoke object URLs when component unmounts or imagePreviewUrl changes
+  useEffect(() => {
+    return () => {
+      if (imagePreviewUrl) {
+        URL.revokeObjectURL(imagePreviewUrl);
+      }
+    };
+  }, [imagePreviewUrl]);
 
   const loadPreview = async (fileItem: FileItem) => {
     if (!fileItem.is_text && !fileItem.is_image) {
       setIsLoading(false);
       return;
     }
-
+    
     try {
       setIsLoading(true);
       const preview = await previewFile(fileItem.id);
-      setPreviewContent(preview);
+      
+      // For images, convert binary data to data URL
+      if (fileItem.is_image) {
+        // For images, the preview is already a Blob, create object URL for it
+        const imageUrl = URL.createObjectURL(preview);
+        setImagePreviewUrl(imageUrl);
+      } else {
+        // For text files, set the content directly
+        setPreviewContent(preview);
+      }
     } catch (err) {
       setError('Failed to load file preview');
     } finally {
@@ -194,7 +213,7 @@ const FilePreview: React.FC = () => {
             <h3 className="text-lg font-medium text-gray-900 mb-4">Image Preview</h3>
             <div className="flex justify-center">
               <img
-                src={`/api/files/${file.id}/preview`}
+                src={imagePreviewUrl || ''}
                 alt={file.original_filename}
                 className="max-w-full max-h-96 rounded-lg shadow-sm"
                 onError={(e) => {

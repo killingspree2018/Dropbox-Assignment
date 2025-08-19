@@ -179,7 +179,7 @@ async def preview_file(
     
     # For text files, return content as text
     if file_record.is_text:
-        content = FileService.get_file_content_for_preview(db, file_id, current_user.id)
+        content = await FileService.get_file_content_for_preview(db, file_id, current_user.id)
         if content is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
